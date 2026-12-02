@@ -3,7 +3,9 @@
    OPS = awal tiap adegan. Kalau VO asli masuk, cukup ubah OPS: waktu di dalam adegan ikut menyesuaikan (NOM = durasi rancangan). */
 
 const NOM = [8, 16, 10, 12, 12, 8];                // durasi rancangan tiap adegan
-let OPS = [0, 8, 24, 34, 46, 58, 66];              // awal adegan 1..6 + akhir (diselaraskan ke VO)
+// VO 56,2 dtk: rekap 0 · malam 2 Des 12,1 · tiga arah 26,7 · Q1–Q4 37,2 · naik level 45,8 · selamat datang 50,2 · "rapi dulu" 53,0
+// Adegan 5 sengaja diperpanjang sampai 52,6 karena klip transformasi butuh ±3 dtk sebelum Oyen muncul.
+let OPS = [0, 11.9, 26.5, 37.0, 45.6, 52.6, 58];   // awal adegan 1..6 + akhir
 const opEnd = () => OPS[6];
 const opAudio = new Audio('assets/audio/opening-vo.mp3');
 opAudio.preload = 'auto';
@@ -53,10 +55,13 @@ function finishOpening() {
 const LT = (i, t) => (t - OPS[i]) * NOM[i] / (OPS[i + 1] - OPS[i]);
 
 /* ---------- cue suara (dipicu saat t melewati titik) ---------- */
-const CUES = [[0, 2.2, 'blip'], [0, 5.2, 'stamp'], [1, 2.4, 'paper'], [1, 13, 'stamp'], [2, 0.2, 'whoosh'], [2, 3, 'crystal'],
-  [3, 0.2, 'rumble'], [3, 1.2, 'portal'], [3, 4, 'blip'], [3, 5.6, 'blip'], [3, 7.2, 'blip'], [3, 10.6, 'whoosh'],
-  [4, 0.6, 'whoosh'], [4, 2.7, 'boom'], [4, 3.8, 'shing'], [4, 5.4, 'level'], [5, 0.4, 'chord']];   // adegan 5 mengikuti video Veo
-for (let i = 0; i < 9; i++) CUES.push([1, 4.0 + i * 0.62, 'pin']);
+const CUES = [[0, 2.2, 'blip'], [0, 5.2, 'stamp'], [1, 2.4, 'paper'], [1, 7, 'stamp'], [2, 0.2, 'whoosh'], [2, 2.4, 'crystal'],
+  [3, 0.2, 'rumble'], [3, 1.2, 'portal'], [3, 4, 'blip'], [3, 7.2, 'blip'], [3, 9.4, 'blip'], [3, 10.4, 'whoosh'],
+  [4, 0.7, 'whoosh'], [4, 4.5, 'boom'], [4, 6.2, 'shing'], [4, 5.4, 'level'], [5, 0.4, 'chord']];   // adegan 5 mengikuti video Veo
+for (let i = 0; i < 9; i++) CUES.push([1, 2.6 + i * 0.45, 'pin']);
+// detik nyata sejak awal adegan i (untuk sinkron klip video, yang berjalan di waktu nyata)
+const RT = (i, t) => t - OPS[i];
+const KS = (i) => (OPS[i + 1] - OPS[i]) / NOM[i];   // skala: detik nyata per detik rancangan
 function fireCues(t) {
   if (t < opLastT) opLastT = -1;
   for (const [sc, lt, n] of CUES) {
@@ -167,22 +172,28 @@ function sc2(u) {
   else txt(title, 160, 44, 22, '#fff6e4', 'left', 1, HD);
   if (u > 2.4) polaroid(205, 290, -0.07, outBack(seg(u, 2.4, 3.0)));
   ORDER.forEach((key, i) => {
-    const a = 4.0 + i * 0.62; if (u < a) return;
+    const a = 2.6 + i * 0.45; if (u < a) return;
     const s = slot(i), k = pop(u, a, 0.4);
     personCard(key, s.x, s.y, s.r, k);
     const p = PLAN.people[key];
     stickyNote(s.x + 50, s.y - 62, s.r + (hsh(i + 11) - 0.5) * 0.25, p.note, NOTE_COL[p.tim], pop(u, a + 0.25, 0.35));
   });
-  if (u > 13) {   // stempel merah
-    const k = seg(u, 13, 13.3), s = lerp(2.6, 1, ease(k));
-    ctx.save(); ctx.translate(560, 300); ctx.rotate(-0.12); ctx.scale(s, s); ctx.globalAlpha = Math.min(1, k * 1.5);
+  // sorot sticky note yang disebut VO: "brief satu halaman" · "series sendiri" · "affiliate yang beneran jualan"
+  [['raihan', 9.4], ['shafa', 11.6], ['siswanto', 13.6]].forEach(([key, at]) => {
+    const b = Math.sin(seg(u, at, at + 1.8) * Math.PI); if (b <= 0) return;
+    const i = ORDER.indexOf(key), sl = slot(i), p = PLAN.people[key];
+    stickyNote(sl.x + 50, sl.y - 62, 0, p.note, NOTE_COL[p.tim], 1 + 0.45 * b);
+  });
+  if (u > 7 && u < 9.4) {   // stempel merah pas "ini kepala-kepala asli"
+    const k = seg(u, 7, 7.3), s = lerp(2.6, 1, ease(k));
+    ctx.save(); ctx.translate(560, 300); ctx.rotate(-0.12); ctx.scale(s, s); ctx.globalAlpha = Math.min(1, k * 1.5) * (1 - seg(u, 8.9, 9.4));
     ctx.strokeStyle = '#d42a3a'; ctx.lineWidth = 7; rrect(ctx, -220, -44, 440, 88, 10); ctx.stroke();
     ctx.lineWidth = 2; rrect(ctx, -210, -34, 420, 68, 8); ctx.stroke();
     ctx.fillStyle = '#d42a3a'; ctx.font = `800 40px ${HD}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('HASIL RAPAT BENERAN', 0, 2);
     ctx.restore();
   }
-  if (u > 13.8) {
-    const k = easeOut(seg(u, 13.8, 14.3));
+  if (u > 7.6) {
+    const k = easeOut(seg(u, 7.6, 8.1));
     ctx.fillStyle = `rgba(20,12,24,${0.85 * k})`; rrect(ctx, W / 2 - 210, 470, 420, 46, 12); ctx.fill();
     txt('9 orang · 3 tim · 1 malam', W / 2, 493, 24, '#ffcf4a', 'center', k, HD);
   }
@@ -210,12 +221,12 @@ function sc3(u) {
     const sx = s.x + 50, sy = s.y - 62, x = lerp(sx, W / 2, k), y = lerp(sy, 240, k) - Math.sin(k * Math.PI) * 80;
     if (k < 1) stickyNote(x, y, s.r + k * 6, PLAN.people[key].note, NOTE_COL[PLAN.people[key].tim], 1 - k * 0.8);
   });
-  if (u > 2.9) {
-    const k = pop(u, 3, 0.5); scroll27(W / 2, 240, k, 0.6 + 0.4 * Math.sin(u * 5));
-    if (u < 3.4) dim(1 - seg(u, 2.9, 3.4), '255,240,200');
+  if (u > 2.2) {
+    const k = pop(u, 2.3, 0.5); scroll27(W / 2, 240, k, 0.6 + 0.4 * Math.sin(u * 5));
+    if (u < 2.7) dim(1 - seg(u, 2.2, 2.7), '255,240,200');
   }
   PROBLEMS.forEach((p, i) => {
-    const a = 3.6 + i * 0.45; if (u < a) return;
+    const a = [2.6, 4.25, 5.6][i]; if (u < a) return;   // pas VO menyebut tiap arah
     const ang = -Math.PI / 2 + (i / PROBLEMS.length) * Math.PI * 2, x = W / 2 + Math.cos(ang) * 300, y = 240 + Math.sin(ang) * 150;
     scaled(pop(u, a, 0.35), x, y, () => {
       ctx.fillStyle = '#1a1020'; rrect(ctx, -96, -18, 192, 36, 18); ctx.fill(); ctx.strokeStyle = '#ff8a1f'; ctx.lineWidth = 2; ctx.stroke();
@@ -223,7 +234,7 @@ function sc3(u) {
     });
   });
   txt('AI jadi asisten.', W / 2, 440, 28, '#fff', 'center', seg(u, 6.4, 6.8), HD);
-  txt('Tim jadi pionir.', W / 2, 482, 30, '#ffcf4a', 'center', seg(u, 7.6, 8), HD);
+  txt('Tim jadi pionir.', W / 2, 482, 30, '#ffcf4a', 'center', seg(u, 8.7, 9.1), HD);
   dim(seg(u, 9.3, 10), '255,255,255');
 }
 
@@ -254,7 +265,7 @@ function sc4(u, t) {
     village(lerp(470, 700, ease(u / 1.2)) + Math.sin(t * 60) * sh, 330 + Math.cos(t * 50) * sh, t);
     dim(seg(u, 0.85, 1.2), '255,255,255'); return;
   }
-  syncVid(ptVid, clamp(u - 1.2, 0, ptVid.duration - 0.05));
+  syncVid(ptVid, clamp(RT(3, t) - 1.2 * KS(3), 0, ptVid.duration - 0.05));
   drawCover(ptVid);
   dim(1 - seg(u, 1.2, 1.7), '255,255,255');
   // Oyen pixel (siluet ber-rim cahaya) berjalan lalu melompat ke portal
@@ -264,8 +275,8 @@ function sc4(u, t) {
     ctx.save(); ctx.filter = 'brightness(0) drop-shadow(0 0 5px #ffd27a)';
     oyenPx(x, y, walk > 0 && walk < 1 ? 2 : 0, k, walk > 0 && walk < 1 ? t : 0); ctx.restore();
   }
-  [['Q1 · RAPI', '#3d8fd6', 4], ['Q2–Q3 · NGEBUT', '#ff8a1f', 5.6], ['Q4 · PANEN', '#2fa56b', 7.2]].forEach(([s, c, a], i) => {
-    scaled(pop(u, a, 0.4) * (1 - seg(u, 9.6, 10.2)), 200 + i * 280, 64, () => {
+  [['Q1 · RAPI', '#3d8fd6', 4], ['Q2–Q3 · NGEBUT', '#ff8a1f', 7.2], ['Q4 · PANEN', '#2fa56b', 9.4]].forEach(([s, c, a], i) => {
+    scaled(pop(u, a, 0.4) * (1 - seg(u, 10.6, 11.2)), 200 + i * 280, 64, () => {
       ctx.fillStyle = '#0b0f12'; ctx.fillRect(-118, -24, 236, 48); ctx.fillStyle = c; ctx.fillRect(-118, -24, 6, 48);
       ctx.strokeStyle = 'rgba(214,180,110,.7)'; ctx.lineWidth = 1; ctx.strokeRect(-118, -24, 236, 48);
       txt(s, 4, 0, 21, '#fff', 'center', 1, HD);
@@ -302,7 +313,7 @@ let depx = null;
 // video transformasi (Veo, 10 dtk). Kalau gagal dimuat, pakai animasi kode sc5code.
 function sc5(u, t) {
   if (!vOk(trVid)) return sc5code(u, t);
-  syncVid(trVid, clamp(u - 0.2, 0, trVid.duration - 0.05));
+  syncVid(trVid, clamp(RT(4, t) - 0.2, 0, trVid.duration - 0.05));
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   drawCover(trVid);
   dim(1 - seg(u, 0, 0.6), '255,255,255');
