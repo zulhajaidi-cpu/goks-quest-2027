@@ -10,6 +10,27 @@ opAudio.preload = 'auto';
 opAudio.addEventListener('error', () => { opAudio.dataset.failed = '1'; });
 let opStart = 0, opDone = false, opLastT = -1, opEndWall = 0;
 
+/* ---------- klip video Veo (gagal dimuat → animasi kode) ---------- */
+function mkVid(src, loop = false) {
+  const v = document.createElement('video');
+  Object.assign(v, { src, muted: true, playsInline: true, preload: 'auto', loop });
+  v.addEventListener('error', () => { v.dataset.failed = '1'; });
+  return v;
+}
+const vOk = (v) => !v.dataset.failed && v.readyState >= 2;
+// ikuti jam opening (VO); want = null untuk klip yang berputar bebas. Saat uji frame-per-frame tidak diputar.
+function syncVid(v, want) {
+  if (S.scene !== 'opening') return;
+  if (v.paused && (want == null || want < v.duration - 0.1)) { if (want != null) v.currentTime = want; v.play().catch(() => {}); }
+  else if (want != null && !v.seeking && Math.abs(v.currentTime - want) > 0.8) v.currentTime = want;   // koreksi hanya kalau melenceng jauh
+}
+function drawCover(v, zoom = 1) {
+  const s = Math.max(W / v.videoWidth, H / v.videoHeight) * zoom, vw = v.videoWidth * s, vh = v.videoHeight * s;
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(v, (W - vw) / 2, (H - vh) / 2, vw, vh);
+}
+const ptVid = mkVid('assets/video/portal.mp4'), trVid = mkVid('assets/video/transformasi.mp4'), ttVid = mkVid('assets/video/judul.mp4', true);
+const VIDS = [null, null, null, ptVid, trVid, ttVid];   // klip per adegan
+
 function startOpening() {
   S.scene = 'opening'; opDone = false; opStart = performance.now(); opLastT = -1; opEndWall = 0;
   stage.classList.remove('hd');
@@ -25,7 +46,7 @@ function openingTime() {
 }
 function finishOpening() {
   if (opDone) return; opDone = true;
-  opAudio.pause(); trVid.pause();
+  opAudio.pause(); VIDS.forEach((v) => v && v.pause());
   enterWorld();
 }
 // waktu lokal adegan i (dalam skala rancangan)
@@ -105,7 +126,7 @@ function drawOpening(t) {
   fireCues(t);
   ctx.imageSmoothingEnabled = false;
   const i = t < OPS[1] ? 0 : t < OPS[2] ? 1 : t < OPS[3] ? 2 : t < OPS[4] ? 3 : t < OPS[5] ? 4 : 5;
-  if (i !== 4 && !trVid.paused) trVid.pause();
+  VIDS.forEach((v, j) => { if (v && j !== i && !v.paused) v.pause(); });
   [sc1, sc2, sc3, sc4, sc5, sc6][i](LT(i, t), t);
   if (i < 5) txt('Enter = lewati', W - 70, H - 14, 11, 'rgba(255,255,255,.7)', 'center', 0.8);
 }
@@ -201,8 +222,8 @@ function sc3(u) {
       txt(`${i + 1}. ${p}`, 0, 1, 15, '#fff', 'center', 1, HD);
     });
   });
-  txt('Idenya sudah ada di kepala tim.', W / 2, 440, 28, '#fff', 'center', seg(u, 6.4, 6.8), HD);
-  txt('Tinggal sistem yang membuatnya jalan.', W / 2, 482, 30, '#ffcf4a', 'center', seg(u, 7.6, 8), HD);
+  txt('AI jadi asisten.', W / 2, 440, 28, '#fff', 'center', seg(u, 6.4, 6.8), HD);
+  txt('Tim jadi pionir.', W / 2, 482, 30, '#ffcf4a', 'center', seg(u, 7.6, 8), HD);
   dim(seg(u, 9.3, 10), '255,255,255');
 }
 
@@ -227,6 +248,32 @@ function portal(x, y, k, t) {
   ctx.restore();
 }
 function sc4(u, t) {
+  if (!vOk(ptVid)) return sc4code(u, t);
+  if (u < 1.2) {   // desa pixel bergetar, lalu kilat masuk ke klip portal
+    const sh = 6 * (1 - u / 1.2);
+    village(lerp(470, 700, ease(u / 1.2)) + Math.sin(t * 60) * sh, 330 + Math.cos(t * 50) * sh, t);
+    dim(seg(u, 0.85, 1.2), '255,255,255'); return;
+  }
+  syncVid(ptVid, clamp(u - 1.2, 0, ptVid.duration - 0.05));
+  drawCover(ptVid);
+  dim(1 - seg(u, 1.2, 1.7), '255,255,255');
+  // Oyen pixel (siluet ber-rim cahaya) berjalan lalu melompat ke portal
+  const walk = seg(u, 8.2, 10.4), jump = seg(u, 10.4, 11.1);
+  if (jump < 1) {
+    const x = lerp(110, 420, walk) + jump * 70, y = 446 - Math.sin(jump * Math.PI) * 90 - jump * 150, k = 2.4 * (1 - jump * 0.8);
+    ctx.save(); ctx.filter = 'brightness(0) drop-shadow(0 0 5px #ffd27a)';
+    oyenPx(x, y, walk > 0 && walk < 1 ? 2 : 0, k, walk > 0 && walk < 1 ? t : 0); ctx.restore();
+  }
+  [['Q1 · RAPI', '#3d8fd6', 4], ['Q2–Q3 · NGEBUT', '#ff8a1f', 5.6], ['Q4 · PANEN', '#2fa56b', 7.2]].forEach(([s, c, a], i) => {
+    scaled(pop(u, a, 0.4) * (1 - seg(u, 9.6, 10.2)), 200 + i * 280, 64, () => {
+      ctx.fillStyle = '#0b0f12'; ctx.fillRect(-118, -24, 236, 48); ctx.fillStyle = c; ctx.fillRect(-118, -24, 6, 48);
+      ctx.strokeStyle = 'rgba(214,180,110,.7)'; ctx.lineWidth = 1; ctx.strokeRect(-118, -24, 236, 48);
+      txt(s, 4, 0, 21, '#fff', 'center', 1, HD);
+    });
+  });
+  dim(seg(u, 11.2, 12), '255,255,255');
+}
+function sc4code(u, t) {
   const shake = u < 1.2 ? (1 - u / 1.2) * 6 : 0;
   const cx = lerp(470, 900, ease(seg(u, 0, 2))) + Math.sin(t * 60) * shake, cy = 330 + Math.cos(t * 50) * shake;
   village(cx, cy, t);
@@ -253,20 +300,11 @@ function sc4(u, t) {
 // 5 · Transformasi: Oyen pixel pecah → pilar cahaya → de-pixelate jadi Oyen 2027
 let depx = null;
 // video transformasi (Veo, 10 dtk). Kalau gagal dimuat, pakai animasi kode sc5code.
-const trVid = document.createElement('video');
-Object.assign(trVid, { src: 'assets/video/transformasi.mp4', muted: true, playsInline: true, preload: 'auto' });
-trVid.addEventListener('error', () => { trVid.dataset.failed = '1'; });
-const vidOk = () => !trVid.dataset.failed && trVid.readyState >= 2;
 function sc5(u, t) {
-  if (!vidOk()) return sc5code(u, t);
-  const want = clamp(u - 0.2, 0, trVid.duration - 0.05);
-  if (S.scene === 'opening') {   // ikuti jam opening (VO); saat uji frame-per-frame cukup lompat waktu
-    if (trVid.paused && want < trVid.duration - 0.1) trVid.play().catch(() => {});
-    if (Math.abs(trVid.currentTime - want) > 0.3) trVid.currentTime = want;
-  }
+  if (!vOk(trVid)) return sc5code(u, t);
+  syncVid(trVid, clamp(u - 0.2, 0, trVid.duration - 0.05));
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-  const s = Math.max(W / trVid.videoWidth, H / trVid.videoHeight), vw = trVid.videoWidth * s, vh = trVid.videoHeight * s;
-  ctx.imageSmoothingEnabled = true; ctx.drawImage(trVid, (W - vw) / 2, (H - vh) / 2, vw, vh);
+  drawCover(trVid);
   dim(1 - seg(u, 0, 0.6), '255,255,255');
   if (u > 3) stage.classList.add('hd');
   if (u > 5.4) {
@@ -342,7 +380,11 @@ function sc6(u) {
   const t = S.t;   // jam dinding: kartu judul tetap hidup walau waktu opening sudah mentok
   ctx.imageSmoothingEnabled = true;
   const ka = IMG.keyart;
-  if (ka) {   // key art Gemini, dorong pelan ke dalam
+  if (vOk(ttVid)) {   // klip Veo: Oyen di tebing, kelopak beterbangan (loop)
+    syncVid(ttVid, null); drawCover(ttVid, 1.02);
+    const gr = ctx.createLinearGradient(W * 0.35, 0, W, 0); gr.addColorStop(0, 'rgba(8,6,14,0)'); gr.addColorStop(1, 'rgba(8,6,14,.72)');
+    ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+  } else if (ka) {   // key art Gemini, dorong pelan ke dalam
     const z = 1.04 + Math.min(u, 30) * 0.004, s = Math.max(W / ka.width, H / ka.height) * z, w = ka.width * s, h = ka.height * s;
     ctx.drawImage(ka, (W - w) / 2 - 10, (H - h) / 2, w, h);
     const gr = ctx.createLinearGradient(W * 0.35, 0, W, 0); gr.addColorStop(0, 'rgba(8,6,14,0)'); gr.addColorStop(1, 'rgba(8,6,14,.7)');
