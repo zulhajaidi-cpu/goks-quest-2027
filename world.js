@@ -315,6 +315,11 @@ function block(b) {
     }
     case 'shots': return `<figure class="il shots wide">${b.items.map((src, i) => `<img src="${src}" alt="" class="${i ? '' : 'on'}">`).join('')}<figcaption>klik untuk ganti tampilan · ${b.items.length} layar</figcaption></figure>`;
     case 'src': return `<p class="src">Sumber: ${esc(b.text)}</p>`;
+    case 'imgside': return `<div class="imgside"><img src="${b.src}" alt=""><p>${fmt(b.html)}</p></div>`;
+    case 'img': return `<figure class="il wide img1"><img src="${b.src}" alt=""></figure>`;
+    case 'buttons': return `<p class="btns">${b.items.map((x) => x.video || x.embed
+      ? `<button class="btn-link" data-media="${esc(x.video || x.embed)}" data-kind="${x.video ? 'video' : 'embed'}" data-url="${esc(x.url || '')}">${esc(x.text)}</button>`
+      : `<a class="btn-link ghost" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.text)} ↗</a>`).join('')}</p>`;
     case 'link': return `<p><a class="btn-link" href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.text)} ↗</a></p>`;
     case 'scrolls': return `<div class="scrolls">${b.items.map((s) => `<div class="scroll"><h4>${s.n}</h4>${s.pre ? `<pre>${esc(s.pre)}</pre>` : ''}${s.rows ? `<table class="mini">${s.rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>` : ''}<p class="note">${fmt(s.note)}</p></div>`).join('')}</div>`;
   }
@@ -338,12 +343,23 @@ function openStation(no) {
   $('panel').classList.remove('hidden'); $('panel').querySelectorAll('.pb, .pc').forEach((e) => { e.scrollTop = 0; });
   SFX.open(); updateHud();
 }
+// video / embed (TikTok) di atas panel; Esc atau klik luar untuk menutup
+function openMedia(kind, src, url) {
+  const inner = kind === 'video' ? `<video src="${src}" controls autoplay playsinline></video>`
+    : `<iframe src="${src}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`;
+  $('modal').innerHTML = `<div class="mbox">${inner}<div class="mbar">${url ? `<a href="${url}" target="_blank" rel="noopener">buka di tab baru ↗</a>` : ''}<button data-mclose>Esc ✕</button></div></div>`;
+  $('modal').classList.remove('hidden'); opAudio.pause();
+}
+function closeMedia() { if ($('modal').classList.contains('hidden')) return false; $('modal').innerHTML = ''; $('modal').classList.add('hidden'); return true; }
 function closeUi(silent) {
+  if (closeMedia()) return;
   if (!S.ui) return;
   ['panel', 'map', 'vn'].forEach((id) => $(id).classList.add('hidden'));
   S.ui = null; S.dlg = null; if (!silent) SFX.close();
 }
 document.addEventListener('click', (e) => {
+  const md = e.target.closest('[data-media]'); if (md) { openMedia(md.dataset.kind, md.dataset.media, md.dataset.url); return; }
+  if (e.target.id === 'modal' || e.target.closest('[data-mclose]')) { closeMedia(); return; }
   const go = e.target.closest('[data-go]'); if (go) { goStation(+go.dataset.go); return; }
   if (e.target.closest('[data-close]')) closeUi();
   const zt = e.target.closest('[data-zone]'); if (zt) { closeUi(true); S.x = ZONES[+zt.dataset.zone].x0 + 140; S.face = 1; flash(); }
@@ -464,6 +480,7 @@ addEventListener('keydown', (e) => {
   if (S.scene === 'title') { if (k === 'Enter' || k === ' ') { $('title').classList.add('hidden'); startOpening(); } return; }
   if (S.scene === 'opening') { if (k === 'Enter' || k === 'Escape') finishOpening(); return; }
   if (S.scene === 'finale') { if (k === 'Enter' || k === 'Escape' || k === 'b' || k === 'B' || k === 'PageUp') { S.scene = 'world'; S.x = STX[P.stations.length] - 56; ['hud', 'keys'].forEach((id) => $(id).classList.remove('hidden')); } return; }
+  if (!$('modal').classList.contains('hidden')) { if (k === 'Escape') closeMedia(); return; }   // video/TikTok terbuka
   if (S.ui === 'dialog') { if (k === 'Enter' || k === ' ' || k === 'e' || k === 'E') nextLine(); else if (k === 'Escape') closeUi(); return; }
   if (k === 'Escape') { closeUi(); return; }
   const next = k === 'n' || k === 'N' || k === 'PageDown' || (S.ui === 'panel' && k === 'ArrowRight');
