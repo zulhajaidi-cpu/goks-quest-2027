@@ -1,5 +1,5 @@
 'use strict';
-/* GOKS Quest 2027 — dunia 2D side-scroll (satu jalan, 7 zona, 25 stasiun), NPC foto asli, panel, peta & tas gear, finale. */
+/* GOKS Quest 2027 — dunia 2D side-scroll (satu jalan, 7 zona, 23 stasiun), NPC foto asli, panel, peta & tas gear, finale. */
 
 const P = window.PLAN;
 const GY = 466;                                   // garis tanah (layar)
@@ -313,6 +313,9 @@ function block(b) {
       const bl = collectBlanks();
       return `<p>Ada <b>${bl.length} hal</b> yang datanya belum ada. Sengaja tidak dikarang. Klik untuk lompat ke stasiunnya.</p><div class="blanklist">${bl.map((x) => `<button data-go="${x.no}"><span class="blank b-${x.kind}">${LABEL[x.kind]}</span><b>${String(x.no).padStart(2, '0')}</b> ${esc(x.text.length > 120 ? x.text.slice(0, 118) + '…' : x.text)}</button>`).join('')}</div>`;
     }
+    case 'shots': return `<figure class="il shots wide">${b.items.map((src, i) => `<img src="${src}" alt="" class="${i ? '' : 'on'}">`).join('')}<figcaption>klik untuk ganti tampilan · ${b.items.length} layar</figcaption></figure>`;
+    case 'src': return `<p class="src">Sumber: ${esc(b.text)}</p>`;
+    case 'link': return `<p><a class="btn-link" href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.text)} ↗</a></p>`;
     case 'scrolls': return `<div class="scrolls">${b.items.map((s) => `<div class="scroll"><h4>${s.n}</h4>${s.pre ? `<pre>${esc(s.pre)}</pre>` : ''}${s.rows ? `<table class="mini">${s.rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>` : ''}<p class="note">${fmt(s.note)}</p></div>`).join('')}</div>`;
   }
   return '';
@@ -320,14 +323,19 @@ function block(b) {
 function openStation(no) {
   const s = P.stations.find((x) => x.no === no); if (!s) return;
   S.ui = 'panel'; S.cur = no; S.visited.add(no); S.auto = null; S.keys = {};
-  const z = ZONES[s.zone];
+  const z = ZONES[s.zone], nn = String(no).padStart(2, '0');
+  // ilustrasi kiri: assets/ilustrasi/sNN.webp; kalau belum ada, pakai potongan backdrop zona (fb = fallback)
+  const fbSrc = (window.ART || {})[z.bg] ? 'assets/art/' + window.ART[z.bg] : '';
+  const il = s.il === false ? '' : s.shots
+    ? `<figure class="il shots">${s.shots.map((src, i) => `<img src="${src}" alt="" class="${i ? '' : 'on'}" data-shot>`).join('')}<figcaption>klik untuk ganti tampilan</figcaption></figure>`
+    : `<figure class="il"><img src="${s.il || `assets/ilustrasi/s${nn}.webp`}" alt="" onerror="this.onerror=null;this.parentNode.classList.add('fb');this.src='${fbSrc}'"><figcaption>ilustrasi menyusul</figcaption></figure>`;
   $('panel').innerHTML = `
-    <div class="ph" style="--z:${z.tint}"><span class="no">${String(no).padStart(2, '0')}</span>
+    <div class="ph" style="--z:${z.tint}"><span class="no">${nn}</span>
       <div class="tt"><small>${esc(z.name)} · ${fmt(s.kicker)}</small><h2>${fmt(s.title)}</h2></div><button class="x" data-close>Esc ✕</button></div>
-    <div class="pb">${s.blocks.map(block).join('')}</div>
+    <div class="pb ${il ? 'has-il' : ''}">${il}<div class="pc">${s.blocks.map(block).join('')}</div></div>
     <div class="pf"><button data-go="${no - 1}" ${no === 1 ? 'disabled' : ''}>◀ B · sebelumnya</button><span>${S.visited.size} / ${P.stations.length} stasiun</span>
       <button data-go="${no + 1}" class="pri">${no === P.stations.length ? 'Finale' : 'N · berikutnya'} ▶</button></div>`;
-  $('panel').classList.remove('hidden'); $('panel').querySelector('.pb').scrollTop = 0;
+  $('panel').classList.remove('hidden'); $('panel').querySelectorAll('.pb, .pc').forEach((e) => { e.scrollTop = 0; });
   SFX.open(); updateHud();
 }
 function closeUi(silent) {
@@ -340,6 +348,8 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('[data-close]')) closeUi();
   const zt = e.target.closest('[data-zone]'); if (zt) { closeUi(true); S.x = ZONES[+zt.dataset.zone].x0 + 140; S.face = 1; flash(); }
   if (e.target.closest('#vn')) nextLine();
+  const sh = e.target.closest('.shots');   // galeri screenshot: klik = gambar berikutnya
+  if (sh) { const im = [...sh.querySelectorAll('img')], i = im.findIndex((x) => x.classList.contains('on')); im[i].classList.remove('on'); im[(i + 1) % im.length].classList.add('on'); }
 });
 
 /* ---------- UI: dialog visual novel ---------- */
@@ -365,9 +375,9 @@ function nextLine() {
 function showMap() {
   S.ui = 'map'; S.keys = {};
   const zl = ZONES.map((z) => `<div class="mz"><button class="zt" data-zone="${z.id}" style="--z:${z.tint}">${z.id + 1}. ${esc(z.name)}</button>${z.stations.map((s) => `<button class="ms ${S.visited.has(s.no) ? 'ok' : ''}" data-go="${s.no}"><b>${String(s.no).padStart(2, '0')}</b> ${esc(s.title)}</button>`).join('')}</div>`).join('');
-  const gear = P.gear.map((g) => `<div class="gi"><span class="ic">${g.icon}</span><div><b>${esc(g.n)}</b><small>${g.tim} · <i class="pr ${g.pr === 'Mendesak' ? 'ur' : g.pr === 'Tinggi' ? 'hi' : 'md'}">${g.pr}</i></small><small>Biaya: <span class="blank b-isi">Perlu diisi</span></small></div><span class="lock">🔒 Menunggu ACC</span></div>`).join('');
+  const gear = P.gear.map((g) => `<div class="gi"><span class="ic">${g.icon}</span><div><b>${esc(g.n)}</b><small>${g.tim} · <i class="pr ${g.pr === 'Mendesak' ? 'ur' : g.pr === 'Tinggi' ? 'hi' : 'md'}">${g.pr}</i></small><small>Estimasi: <b>${esc(g.cost || '-')}</b></small></div><span class="lock">🔒 Menunggu ACC</span></div>`).join('');
   $('map').innerHTML = `<div class="ph" style="--z:#ff8a1f"><span class="no">☰</span><div class="tt"><small>Progres ${S.visited.size} / ${P.stations.length} stasiun</small><h2>Peta Jalan 2027 & Tas Gear</h2></div><button class="x" data-close>Esc ✕</button></div>
-    <div class="pb mapb"><div class="mapl">${zl}</div><div class="gear"><h3>🎒 Tas Gear 2027</h3><p class="note">Alat & langganan yang diusulkan tim. Semuanya terkunci sampai budget disetujui (keputusan #4).</p>${gear}</div></div>`;
+    <div class="pb mapb"><div class="mapl">${zl}</div><div class="gear"><h3>🎒 Tas Gear 2027</h3><p class="note">Alat & langganan yang diusulkan tim, dengan harga pasar Desember 2026. Terkunci sampai budget disetujui (keputusan #2).</p>${gear}</div></div>`;
   $('map').classList.remove('hidden'); SFX.open();
 }
 
@@ -415,7 +425,7 @@ function enterWorld() {
   ['hud', 'keys'].forEach((id) => $(id).classList.remove('hidden'));
   S.x = 140; S.face = 1; S.zone = -1; updateHud();
   sayOyen(['Fiuh, sampai juga di 2027! Badanku jadi lebih tinggi, peralatanku juga lebih lengkap.',
-    'Jalan ini isinya rencana tim tahun depan. Ada 25 stasiun kristal dan teman-teman tim yang bisa diajak ngobrol.',
+    `Jalan ini isinya rencana tim tahun depan: ${P.stations.length} stasiun kristal, dan teman-teman tim yang bisa diajak ngobrol.`,
     'Tekan N buat lari ke stasiun berikutnya. Tab buat buka peta & tas gear. Yuk!']);
 }
 function update(dt) {

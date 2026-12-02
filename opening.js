@@ -167,8 +167,8 @@ function sc2(u) {
   }
 }
 
-// 3 · Sticky note terbang jadi gulungan "Peta 2027" + 5 masalah
-const PROBLEMS = ['Request tanpa jalur', 'Aset berantakan', 'Data di mana-mana', 'Konten "AI banget"', 'Alat kerja kurang'];
+// 3 · Sticky note terbang jadi gulungan "Peta 2027" + 3 arah besar
+const PROBLEMS = ['Creative OS', 'Trend Pioneer', 'Commerce Engine'];
 function scroll27(x, y, k, glow) {
   if (k <= 0) return;
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
@@ -195,14 +195,14 @@ function sc3(u) {
   }
   PROBLEMS.forEach((p, i) => {
     const a = 3.6 + i * 0.45; if (u < a) return;
-    const ang = -Math.PI / 2 + (i / 5) * Math.PI * 2, x = W / 2 + Math.cos(ang) * 300, y = 240 + Math.sin(ang) * 150;
+    const ang = -Math.PI / 2 + (i / PROBLEMS.length) * Math.PI * 2, x = W / 2 + Math.cos(ang) * 300, y = 240 + Math.sin(ang) * 150;
     scaled(pop(u, a, 0.35), x, y, () => {
       ctx.fillStyle = '#1a1020'; rrect(ctx, -96, -18, 192, 36, 18); ctx.fill(); ctx.strokeStyle = '#ff8a1f'; ctx.lineWidth = 2; ctx.stroke();
       txt(`${i + 1}. ${p}`, 0, 1, 15, '#fff', 'center', 1, HD);
     });
   });
-  txt('Masalahnya bukan di ide.', W / 2, 440, 28, '#fff', 'center', seg(u, 6.4, 6.8), HD);
-  txt('Masalahnya di cara kerja.', W / 2, 482, 30, '#ffcf4a', 'center', seg(u, 7.6, 8), HD);
+  txt('Idenya sudah ada di kepala tim.', W / 2, 440, 28, '#fff', 'center', seg(u, 6.4, 6.8), HD);
+  txt('Tinggal sistem yang membuatnya jalan.', W / 2, 482, 30, '#ffcf4a', 'center', seg(u, 7.6, 8), HD);
   dim(seg(u, 9.3, 10), '255,255,255');
 }
 
