@@ -6,7 +6,7 @@ const W = 960, H = 540;
 const $ = (id) => document.getElementById(id);
 const stage = $('stage'), cv = $('game'), ctx = cv.getContext('2d');
 const PX = '"Pixelify Sans", ui-monospace, monospace';
-const HD = '"Baloo 2", "Nunito", system-ui, sans-serif';
+const HD = '"Chakra Petch", "Nunito", system-ui, sans-serif';
 const HAND = '"Caveat", "Comic Sans MS", cursive';
 
 /* ---------- layar ---------- */
@@ -48,7 +48,7 @@ function txt(s, x, y, size, color = '#fff', align = 'center', alpha = 1, font = 
 }
 function glowTxt(s, x, y, size, color, glow, alpha = 1) {   // judul gaya 2027
   if (alpha <= 0) return;
-  ctx.save(); ctx.globalAlpha = alpha; ctx.font = `800 ${size}px ${HD}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.save(); ctx.globalAlpha = alpha; ctx.font = `700 ${size}px ${HD}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.shadowColor = glow; ctx.shadowBlur = size * 0.5; ctx.lineJoin = 'round'; ctx.lineWidth = size / 8; ctx.strokeStyle = '#1a1020';
   ctx.strokeText(s, x, y); ctx.fillStyle = color; ctx.fillText(s, x, y); ctx.shadowBlur = 0;
   const g = ctx.createLinearGradient(0, y - size / 2, 0, y + size / 2); g.addColorStop(0, '#fffbe6'); g.addColorStop(0.55, color); g.addColorStop(1, '#ff7a1a');
@@ -116,7 +116,7 @@ function loadImg(key, src) {
 }
 const SPR_NAMES = ['cat', 'cat_portrait', 'house_orange', 'house_teal', 'house_red', 'tree', 'pine', 'bush', 'flowers',
   'boulder', 'rocks', 'grass', 'lamppost', 'mushroom', 'log', 'fountain', 'board'];
-const ART_NAMES = ['oyen27_idle', 'oyen27_walk_a', 'oyen27_walk_b', 'oyen27_hero', 'oyen27_portrait',
+const ART_NAMES = ['oyen27_idle', 'oyen27_walk_a', 'oyen27_walk_b', 'oyen27_hero', 'oyen27_portrait', 'oyen27_walk_strip', 'keyart', 'fg_siluet',
   'bg0_gerbang', 'bg1_desain', 'bg2_konten', 'bg3_pasar', 'bg4_menara', 'bg5_waktu', 'bg6_gerbang_keputusan'];
 async function loadAll() {
   const jobs = SPR_NAMES.map((n) => loadImg('spr_' + n, 'assets/sprites/' + n + '.png'));
@@ -314,6 +314,14 @@ function prepOyen27() {
   OY.hero = IMG.oyen27_hero || IMG.oyen27_idle || makeOyen27(0.6, 'hero');
   OY.portrait = IMG.oyen27_portrait || OY.idle;
   OY.isArt = !!IMG.oyen27_idle;
+  const wm = (window.ART_META || {}).walk;
+  if (IMG.oyen27_walk_strip && wm) OY.strip = { img: IMG.oyen27_walk_strip, n: wm.frames, fps: wm.fps, ax: wm.anchorX, cw: IMG.oyen27_walk_strip.width / wm.frames };
+}
+// satu frame animasi jalan (dari video Veo): kepala di x, kaki di y, tinggi h
+function drawWalkFrame(i, x, y, h, flip) {
+  const s = OY.strip, sw = s.cw, sh = s.img.height, w = sw * h / sh;
+  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.translate(x, y); if (flip) ctx.scale(-1, 1);
+  ctx.drawImage(s.img, (i % s.n) * sw, 0, sw, sh, -w * s.ax, -h, w, h); ctx.restore();
 }
 // gambar Oyen 2027 dengan tinggi h, kaki di (x, y)
 function drawOyen27(img, x, y, h, flip = false, alpha = 1) {

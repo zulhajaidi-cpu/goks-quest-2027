@@ -104,11 +104,24 @@ function makeBackdrop(z) {
   return c;
 }
 function backdrop(z) { return IMG[ZONES[z].bg] || BGC[z] || (BGC[z] = makeBackdrop(z)); }
-// gambar backdrop zona z, digeser 'off' piksel (ruang layar)
-function drawBackdrop(z, off, alpha = 1) {
-  const img = backdrop(z), sc = H / img.height, bw = img.width * sc;
+// gambar backdrop zona z; frac 0..1 = posisi geser dari ujung kiri ke ujung kanan gambar.
+// Art Gemini: garis atas pita tanah gelapnya dipaskan ke GY, sisa bawah diisi tarikan baris terbawah gambar.
+function drawBackdrop(z, frac, alpha = 1) {
+  const img = backdrop(z), g = IMG[ZONES[z].bg] && ((window.ART_META || {}).ground || {})[ZONES[z].bg];
+  const hs = g ? GY / g : H, bw = img.width * hs / img.height, sx = clamp(frac, 0, 1) * Math.max(0, bw - W);
   ctx.save(); ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(img, -clamp(off, 0, Math.max(0, bw - W)), 0, bw, H); ctx.restore();
+  ctx.drawImage(img, -sx, 0, bw, hs);
+  if (hs < H) ctx.drawImage(img, 0, img.height - 2, img.width, 2, -sx, hs - 1, bw, H - hs + 1);
+  ctx.restore();
+}
+// pita siluet latar depan (bagian bawah fg_siluet), parallax 1.35
+let fgStrip = null;
+function drawFgStrip(cam) {
+  const img = IMG.fg_siluet; if (!img) return false;
+  if (!fgStrip) { const sy = Math.round(img.height * 0.72), sh = img.height - sy, h = 78; fgStrip = { sy, sh, h, w: img.width * h / sh }; }
+  const f = fgStrip, off = ((cam * 1.35) % f.w + f.w) % f.w;
+  for (let x = -off; x < W; x += f.w) ctx.drawImage(img, 0, f.sy, img.width, f.sh, x, H - f.h + 10, f.w, f.h);
+  return true;
 }
 
 /* ---------- tanah depan ---------- */
@@ -158,7 +171,7 @@ function drawStation(b, sx) {
     const a = 1 - seg(Math.abs(S.x - b.x), 160, 260);
     ctx.save(); ctx.globalAlpha = a; ctx.font = `700 15px ${HD}`;
     const tw = Math.min(330, ctx.measureText(s.title).width + 28);
-    ctx.fillStyle = 'rgba(20,12,24,.82)'; rrect(ctx, sx - tw / 2, cy - 84, tw, 30, 15); ctx.fill(); ctx.strokeStyle = tint; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = 'rgba(9,12,15,.9)'; rrect(ctx, sx - tw / 2, cy - 84, tw, 30, 2); ctx.fill(); ctx.strokeStyle = 'rgba(214,180,110,.7)'; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = tint; ctx.fillRect(sx - tw / 2, cy - 84, 3, 30);
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     let t2 = s.title; while (ctx.measureText(t2).width > tw - 24 && t2.length > 4) t2 = t2.slice(0, -2);
     ctx.fillText(t2 === s.title ? t2 : t2 + '…', sx, cy - 68); ctx.restore();
@@ -173,15 +186,15 @@ function drawNpc(b, sx) {
   // kartu: bingkai warna tim, foto "keluar" dari atas bingkai
   ctx.save(); ctx.translate(sx, top + ch); ctx.scale(1, br);
   const cg = ctx.createLinearGradient(0, -ch, 0, 0); cg.addColorStop(0, mix(p.color, '#1a1020', 0.55)); cg.addColorStop(1, '#1a1020');
-  ctx.fillStyle = cg; rrect(ctx, -cw / 2, -ch, cw, ch, 14); ctx.fill(); ctx.strokeStyle = p.color; ctx.lineWidth = 4; ctx.stroke();
+  ctx.fillStyle = cg; rrect(ctx, -cw / 2, -ch, cw, ch, 3); ctx.fill(); ctx.strokeStyle = '#07060c'; ctx.lineWidth = 5; ctx.stroke(); ctx.strokeStyle = p.color; ctx.lineWidth = 2; ctx.stroke();
   if (st) {
     const ph = 168, pw = st.width * ph / st.height;
     ctx.save(); ctx.beginPath(); ctx.rect(-cw, -ch - 80, cw * 2, ch + 74); ctx.clip();
     ctx.imageSmoothingEnabled = true; ctx.drawImage(st, -pw / 2, -ph - 6, pw, ph); ctx.restore();
   }
   ctx.restore();
-  ctx.fillStyle = '#fff6e4'; rrect(ctx, sx - 54, GY - 30 - hop, 108, 22, 8); ctx.fill(); ctx.strokeStyle = '#1a1020'; ctx.lineWidth = 2; ctx.stroke();
-  ctx.fillStyle = '#1a1020'; ctx.font = `800 12px ${HD}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#0b0f12'; rrect(ctx, sx - 56, GY - 30 - hop, 112, 22, 2); ctx.fill(); ctx.strokeStyle = 'rgba(214,180,110,.7)'; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = p.color; ctx.fillRect(sx - 56, GY - 30 - hop, 4, 22);
+  ctx.fillStyle = '#fff'; ctx.font = `700 12px ${HD}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(`${p.name} · ${p.tim === 'Content Creation' ? 'Konten' : p.tim}`, sx, GY - 19 - hop);
   if (near) {   // emote
     const k = pop((S.t * 1.5) % 3, 0, 0.4), ex = sx + 46, ey = top - 64;
@@ -190,6 +203,12 @@ function drawNpc(b, sx) {
 }
 function drawOyen(sx) {
   const moving = S.moving, run = S.auto && S.auto.fast;
+  if (moving && OY.strip) {   // animasi jalan asli dari video Veo
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(sx, GY + 3, 34, 6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.save(); ctx.translate(sx, GY + 2); if (run) ctx.rotate(S.face * 0.05);
+    drawWalkFrame(Math.floor(S.walkT * OY.strip.fps * (run ? 1.8 : 1)), 0, 0, 176, S.face < 0); ctx.restore();
+    return;
+  }
   const img = moving ? OY.walk[Math.floor(S.walkT * (run ? 9 : 6)) % 2] : OY.idle;
   const bob = moving ? Math.abs(Math.sin(S.walkT * (run ? 18 : 12))) * 5 : Math.sin(S.t * 2) * 1.5;
   ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(sx, GY + 3, 36, 7, 0, 0, Math.PI * 2); ctx.fill();
@@ -198,29 +217,31 @@ function drawOyen(sx) {
 }
 function promptBubble(sx, label) {
   ctx.save(); ctx.font = `800 13px ${HD}`; const w = ctx.measureText(label).width + 40;
-  ctx.fillStyle = '#fff6e4'; rrect(ctx, sx - w / 2, GY - 236, w, 28, 14); ctx.fill(); ctx.strokeStyle = '#1a1020'; ctx.lineWidth = 2; ctx.stroke();
-  ctx.fillStyle = '#ff8a1f'; ctx.beginPath(); ctx.arc(sx - w / 2 + 16, GY - 222, 9, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('E', sx - w / 2 + 16, GY - 221);
-  ctx.fillStyle = '#1a1020'; ctx.fillText(label, sx + 10, GY - 221); ctx.restore();
+  ctx.fillStyle = 'rgba(9,12,15,.92)'; rrect(ctx, sx - w / 2, GY - 236, w, 28, 2); ctx.fill(); ctx.strokeStyle = 'rgba(214,180,110,.8)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = '#ffcf4a'; ctx.fillRect(sx - w / 2 + 7, GY - 231, 18, 18);
+  ctx.fillStyle = '#1a1020'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('E', sx - w / 2 + 16, GY - 221);
+  ctx.fillStyle = '#fff'; ctx.fillText(label.toUpperCase(), sx + 10, GY - 221); ctx.restore();
 }
 
 /* ---------- gambar dunia ---------- */
 function drawWorld() {
   ctx.imageSmoothingEnabled = true;
   const cam = camX(), center = cam + W / 2, zi = zoneAt(center), z = ZONES[zi];
-  drawBackdrop(zi, (cam - z.x0) * 0.3);
+  drawBackdrop(zi, (center - z.x0) / (z.x1 - z.x0));
   const nz = ZONES[zi + 1];
-  if (nz) { const a = seg(center, nz.x0 - 200, nz.x0 + 160); if (a > 0) drawBackdrop(zi + 1, (cam - nz.x0) * 0.3, a); }
-  const tint = nz ? lerp(0, 1, seg(center, nz.x0 - 200, nz.x0 + 160)) : 0;
-  groundTile = groundTile || makeGroundTile();
-  for (let x = -((cam) % 512); x < W; x += 512) ctx.drawImage(groundTile, x, GY - 14);
-  ctx.fillStyle = mix(z.ground, nz ? nz.ground : z.ground, tint) + '55'; ctx.fillRect(0, GY, W, H - GY);
+  if (nz) { const a = seg(center, nz.x0 - 200, nz.x0 + 160); if (a > 0) drawBackdrop(zi + 1, (center - nz.x0) / (nz.x1 - nz.x0), a); }
+  if (!IMG[z.bg]) {   // cadangan tanpa art: jalan tanah dari kode
+    const tint = nz ? seg(center, nz.x0 - 200, nz.x0 + 160) : 0;
+    groundTile = groundTile || makeGroundTile();
+    for (let x = -((cam) % 512); x < W; x += 512) ctx.drawImage(groundTile, x, GY - 14);
+    ctx.fillStyle = mix(z.ground, nz ? nz.ground : z.ground, tint) + '55'; ctx.fillRect(0, GY, W, H - GY);
+  }
   ambient(zi, cam, (center - z.x0) / Math.max(1, z.x1 - z.x0));
   for (const b of BEATS) { const sx = b.x - cam; if (sx < -200 || sx > W + 200) continue; (b.kind === 'st' ? drawStation : drawNpc)(b, sx); }
   // ujung dunia: portal finale
   const fx = WORLD_W - 120 - cam; if (fx < W + 200) portal(fx, GY - 120, 0.9, S.t);
   drawOyen(S.x - cam);
-  for (let i = 0; i < 14; i++) {   // rumput depan (parallax 1.25)
+  if (!drawFgStrip(cam)) for (let i = 0; i < 14; i++) {   // rumput depan (parallax 1.25)
     const x = ((i * 173 - cam * 1.25) % (W + 160) + W + 160) % (W + 160) - 80;
     ctx.fillStyle = 'rgba(40,60,30,.75)'; for (let k = 0; k < 6; k++) { ctx.beginPath(); ctx.moveTo(x + k * 6, H); ctx.lineTo(x + k * 6 + 3, H - 24 - hsh(i * 7 + k) * 20); ctx.lineTo(x + k * 6 + 7, H); ctx.fill(); }
   }
@@ -362,7 +383,7 @@ function updateHud() {
 function startFinale() { closeUi(true); S.scene = 'finale'; S.finaleT = S.t; hideHud(); SFX.chord(); }
 function drawFinale() {
   const u = S.t - S.finaleT;
-  drawBackdrop(6, 400); dim(0.45, '10,6,20');
+  drawBackdrop(6, 0.5); dim(0.45, '10,6,20');
   for (let f = 0; f < 5; f++) {   // kembang api
     const t0 = (u * 0.7 + f * 0.37) % 2.2, fx = 120 + f * 180, fy = 90 + (f % 2) * 60;
     for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, r = easeOut(seg(t0, 0, 1.2)) * 70; ctx.globalAlpha = 1 - seg(t0, 0.6, 1.6); ctx.fillStyle = ['#ffcf4a', '#ff7a1a', '#7fe3ff', '#ff6fa8', '#7dff8a'][f]; ctx.fillRect(fx + Math.cos(a) * r, fy + Math.sin(a) * r + t0 * t0 * 12, 3, 3); }

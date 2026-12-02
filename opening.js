@@ -25,7 +25,7 @@ function openingTime() {
 }
 function finishOpening() {
   if (opDone) return; opDone = true;
-  opAudio.pause();
+  opAudio.pause(); trVid.pause();
   enterWorld();
 }
 // waktu lokal adegan i (dalam skala rancangan)
@@ -34,7 +34,7 @@ const LT = (i, t) => (t - OPS[i]) * NOM[i] / (OPS[i + 1] - OPS[i]);
 /* ---------- cue suara (dipicu saat t melewati titik) ---------- */
 const CUES = [[0, 2.2, 'blip'], [0, 5.2, 'stamp'], [1, 2.4, 'paper'], [1, 13, 'stamp'], [2, 0.2, 'whoosh'], [2, 3, 'crystal'],
   [3, 0.2, 'rumble'], [3, 1.2, 'portal'], [3, 4, 'blip'], [3, 5.6, 'blip'], [3, 7.2, 'blip'], [3, 10.6, 'whoosh'],
-  [4, 1, 'whoosh'], [4, 7.6, 'boom'], [4, 8.3, 'shing'], [4, 8.6, 'level'], [5, 0.4, 'chord']];
+  [4, 0.6, 'whoosh'], [4, 2.7, 'boom'], [4, 3.8, 'shing'], [4, 5.4, 'level'], [5, 0.4, 'chord']];   // adegan 5 mengikuti video Veo
 for (let i = 0; i < 9; i++) CUES.push([1, 4.0 + i * 0.62, 'pin']);
 function fireCues(t) {
   if (t < opLastT) opLastT = -1;
@@ -105,6 +105,7 @@ function drawOpening(t) {
   fireCues(t);
   ctx.imageSmoothingEnabled = false;
   const i = t < OPS[1] ? 0 : t < OPS[2] ? 1 : t < OPS[3] ? 2 : t < OPS[4] ? 3 : t < OPS[5] ? 4 : 5;
+  if (i !== 4 && !trVid.paused) trVid.pause();
   [sc1, sc2, sc3, sc4, sc5, sc6][i](LT(i, t), t);
   if (i < 5) txt('Enter = lewati', W - 70, H - 14, 11, 'rgba(255,255,255,.7)', 'center', 0.8);
 }
@@ -251,7 +252,33 @@ function sc4(u, t) {
 
 // 5 · Transformasi: Oyen pixel pecah → pilar cahaya → de-pixelate jadi Oyen 2027
 let depx = null;
+// video transformasi (Veo, 10 dtk). Kalau gagal dimuat, pakai animasi kode sc5code.
+const trVid = document.createElement('video');
+Object.assign(trVid, { src: 'assets/video/transformasi.mp4', muted: true, playsInline: true, preload: 'auto' });
+trVid.addEventListener('error', () => { trVid.dataset.failed = '1'; });
+const vidOk = () => !trVid.dataset.failed && trVid.readyState >= 2;
 function sc5(u, t) {
+  if (!vidOk()) return sc5code(u, t);
+  const want = clamp(u - 0.2, 0, trVid.duration - 0.05);
+  if (S.scene === 'opening') {   // ikuti jam opening (VO); saat uji frame-per-frame cukup lompat waktu
+    if (trVid.paused && want < trVid.duration - 0.1) trVid.play().catch(() => {});
+    if (Math.abs(trVid.currentTime - want) > 0.3) trVid.currentTime = want;
+  }
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  const s = Math.max(W / trVid.videoWidth, H / trVid.videoHeight), vw = trVid.videoWidth * s, vh = trVid.videoHeight * s;
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(trVid, (W - vw) / 2, (H - vh) / 2, vw, vh);
+  dim(1 - seg(u, 0, 0.6), '255,255,255');
+  if (u > 3) stage.classList.add('hd');
+  if (u > 5.4) {
+    const k = seg(u, 5.4, 6);
+    const gr = ctx.createLinearGradient(0, H - 150, 0, H); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(0,0,0,${0.75 * k})`);
+    ctx.fillStyle = gr; ctx.fillRect(0, H - 150, W, 150);
+    scaled(pop(u, 5.4, 0.5), W / 2, 462, () => glowTxt('NAIK LEVEL!', 0, 0, 58, '#ffcf4a', '#ff8a1f'));
+    txt('Kapten Oyen · Lv 2027', W / 2, 512, 18, '#fff', 'center', seg(u, 6, 6.4), HD);
+  }
+  dim(seg(u, 11.2, 12), '255,255,255');
+}
+function sc5code(u, t) {
   ctx.imageSmoothingEnabled = true;
   const bg = ctx.createRadialGradient(W / 2, 300, 20, W / 2, 300, 620); bg.addColorStop(0, '#3a2a6a'); bg.addColorStop(1, '#0a0614');
   ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
@@ -314,15 +341,19 @@ function sc5(u, t) {
 function sc6(u) {
   const t = S.t;   // jam dinding: kartu judul tetap hidup walau waktu opening sudah mentok
   ctx.imageSmoothingEnabled = true;
-  drawBackdrop(0, 120 + u * 6);
-  dim(0.25, '10,6,20');
+  const ka = IMG.keyart;
+  if (ka) {   // key art Gemini, dorong pelan ke dalam
+    const z = 1.04 + Math.min(u, 30) * 0.004, s = Math.max(W / ka.width, H / ka.height) * z, w = ka.width * s, h = ka.height * s;
+    ctx.drawImage(ka, (W - w) / 2 - 10, (H - h) / 2, w, h);
+    const gr = ctx.createLinearGradient(W * 0.35, 0, W, 0); gr.addColorStop(0, 'rgba(8,6,14,0)'); gr.addColorStop(1, 'rgba(8,6,14,.7)');
+    ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+  } else { drawBackdrop(0, 0.2); dim(0.25, '10,6,20'); drawOyen27(OY.idle, 230, 500, 300); }
   dim(1 - seg(u, 0, 0.8), '255,255,255');
-  drawOyen27(OY.idle, 230, 500, 300);
-  scaled(pop(u, 0.4, 0.6), 600, 170, () => glowTxt('GOKS QUEST 2027', 0, 0, 62, '#ffcf4a', '#ff8a1f'));
-  txt('Rapi Dulu, Baru Ngebut', 600, 240, 30, '#fff', 'center', seg(u, 1.2, 1.7), HD);
-  txt('Plan Creative Marketing GODA · disusun dari brainstorming tim', 600, 282, 16, '#ffe9c8', 'center', seg(u, 1.8, 2.3), HD, 600);
-  for (let i = 0; i < 10; i++) sparkle(420 + hsh(i) * 360, 110 + hsh(i + 5) * 200, 3 + 2 * Math.sin(t * 6 + i), seg(u, 0.6, 1.2) * 0.8);
-  if (u > 3 && Math.floor(t * 2) % 2 === 0) txt('Tekan Enter untuk mulai', 600, 420, 22, '#fff', 'center', 1, HD);
+  scaled(pop(u, 0.4, 0.6), 650, 150, () => glowTxt('GOKS QUEST 2027', 0, 0, 58, '#ffcf4a', '#ff8a1f'));
+  txt('RAPI DULU, BARU NGEBUT', 650, 214, 26, '#fff', 'center', seg(u, 1.2, 1.7), HD);
+  txt('Plan Creative Marketing GODA · disusun dari brainstorming tim', 650, 252, 15, '#ffe9c8', 'center', seg(u, 1.8, 2.3), HD, 600);
+  for (let i = 0; i < 10; i++) sparkle(470 + hsh(i) * 360, 100 + hsh(i + 5) * 180, 3 + 2 * Math.sin(t * 6 + i), seg(u, 0.6, 1.2) * 0.8);
+  if (u > 3 && Math.floor(t * 2) % 2 === 0) txt('Tekan Enter untuk mulai', 650, 470, 20, '#fff', 'center', 1, HD);
 }
 
 window.GQ_OPENING = { drawOpening, opAudio, setOPS: (a) => { OPS = a; } };
