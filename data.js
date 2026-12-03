@@ -174,7 +174,7 @@ window.PLAN = {
       blocks: [
         { t: 'list', items: [
           '<b>Rekap performa otomatis.</b> Views, retensi 3 detik, share, dan klik produk per video, ditarik tiap hari.',
-          '<b>Kalender & plan konten.</b> Empat pilar (edukasi, talent, event, series) terjadwal dan seimbang.',
+          '<b>Kalender & plan konten.</b> Enam pilar (edukasi, problem solving, series, entertain, promo, event) terjadwal dan seimbang, bisa diisi tim sendiri.',
           '<b>Radar tren viral.</b> Tren umum dari TikTok Creative Center, Google Trends, YouTube, dan hashtag Instagram, dirangkum AI tiap pagi.',
           '<b>Generator hook.</b> AI menyusun 10 opsi hook, tim memilih dan menulis ulang dengan bahasa sendiri.',
           '<b>Pustaka "yang berhasil".</b> Pola hook, durasi, dan format pemenang tersimpan, jadi tim tidak mengulang trial-and-error.',
@@ -197,7 +197,7 @@ window.PLAN = {
           ['Solusi', '"Mending naik GODA. Nggak berisik, tinggal ngecas di rumah."'],
           ['Punchline', '"Dadah Bang, sisa uang jajanku masih banyak!"'],
         ] },
-        { t: 'kpi', items: [['Format', 'Short-form'], ['Frekuensi', '1–2 minggu sekali'], ['Status', 'Uji coba'], ['Evaluasi', 'Engagement & karakter']] },
+        { t: 'kpi', items: [['Format', 'Short-form'], ['Frekuensi', '2× seminggu'], ['Status', 'Uji coba'], ['Evaluasi', 'Engagement & karakter']] },
         { t: 'buttons', items: [{ text: '▶ Contoh gaya konten (TikTok)', embed: 'https://www.tiktok.com/player/v1/7565759405082397960?autoplay=1', url: 'https://www.tiktok.com/@daffaariqqqq/video/7565759405082397960' }, { text: 'Buka deck Bokem', url: 'https://drive.google.com/file/d/1luzaLPQd9ZVVgZ32GBRgdcD6dLq9AKyr/view?usp=sharing' }] },
       ] },
     { no: 12, zone: 3, title: 'KOL 2.0 & mesin UGC', kicker: 'Kolaborasi yang terasa natural',
@@ -205,7 +205,7 @@ window.PLAN = {
         { t: 'table', head: ['Kanal', 'Aturan 2027'], rows: [
           ['Collab ke @godaindonesia', 'Maksimal 1 konten KOL per minggu, dipilih yang performanya terbaik'],
           ['Akun KOL', 'Tayang sebagai UGC dengan tag GODA + kode affiliate'],
-          ['Reels GODA', 'Rumah untuk konten tim (4 pilar)'],
+          ['Reels GODA', 'Rumah untuk konten tim (6 pilar); Promo kualitas ala TVC untuk citra premium'],
         ] },
         { t: 'cols', cols: [
           { h: 'Komunitas & ambassador', tone: 'good', items: ['GODA Riders Club: pemilik, ojol, keluarga muda', 'Ride bulanan & konten bersama', 'Kompetitor (Alva) sudah punya owners club 500+ anggota'] },
@@ -257,7 +257,7 @@ window.PLAN = {
           '<b>KV Imlek + Ramadan + Lebaran</b> siap pertengahan Januari',
           'Kokpit Desain v1: form request, brief AI, antrean',
           'Kokpit Konten v1: rekap performa + kalender',
-          'Uji coba Bokem Beraksi (1–2 minggu sekali)',
+          'Bokem Beraksi tayang 2× seminggu (Selasa & Jumat)',
           'SOP aset + bank aset bersama (NAS) + rapikan folder lama',
           'Service kamera, dry cabinet, gimbal',
           'Roadmap produk 2027 dari manajemen → jadwal foto produk',
