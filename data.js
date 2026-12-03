@@ -124,6 +124,7 @@ window.PLAN = {
           { n: 'Commerce', d: 'Laba per order, funnel, pantauan harga, temuan otomatis', c: '#2fa56b' },
         ] },
         { t: 'flow', steps: [{ n: 'Data masuk', s: 'order, konten, request' }, { n: 'AI merangkum', s: 'pola & temuan' }, { n: 'Tim memutuskan', s: 'ide & eksekusi' }, { n: 'Hasil tercatat', s: 'jadi pelajaran' }] },
+        { t: 'buttons', items: [{ text: 'Simulasi Kokpit Desain', url: 'https://zulhajaidi-cpu.github.io/goks-kokpit-2027/desain/' }, { text: 'Simulasi Kokpit Konten', url: 'https://zulhajaidi-cpu.github.io/goks-kokpit-2027/konten/' }] },
       ] },
     { no: 5, zone: 1, title: 'Bukti: kokpit Commerce sudah jalan', kicker: 'Bukan konsep, sudah live', il: false,
       blocks: [
