@@ -432,7 +432,10 @@ function drawFinale() {
   scaled(pop(u, 2.2, 0.6), W / 2, 300, () => glowTxt('RAPI DULU, BARU NGEBUT', 0, 0, 46, '#ffcf4a', '#ff8a1f'));
   txt('Disusun dari brainstorming tim Creative Marketing · 2 Desember 2026', W / 2, 348, 17, '#fff', 'center', seg(u, 2.8, 3.2), HD, 600);
   txt('Desain · Content Creation · E-commerce', W / 2, 374, 15, '#ffe9c8', 'center', seg(u, 3.1, 3.5), HD, 600);
-  if (u > 4 && Math.floor(S.t * 2) % 2 === 0) txt('Enter = kembali ke peta jalan', W / 2, 30, 14, '#fff', 'center', 0.85, HD);
+  if (u > 4) {   // ajakan quiz live
+    scaled(1 + Math.sin(S.t * 4) * 0.04, W / 2, 66, () => glowTxt('Q · QUIZ LIVE: SCAN & MAIN!', 0, 0, 24, '#7fe3ff', '#2f7be5'));
+    if (Math.floor(S.t * 2) % 2 === 0) txt('Enter = kembali ke peta jalan', W / 2, 30, 14, '#fff', 'center', 0.85, HD);
+  }
 }
 
 /* ---------- alur ---------- */
@@ -479,6 +482,7 @@ addEventListener('keydown', (e) => {
   if (k === 'm' || k === 'M') { muted = !muted; opAudio.muted = muted; return; }
   if (S.scene === 'title') { if (k === 'Enter' || k === ' ') { $('title').classList.add('hidden'); startOpening(); } return; }
   if (S.scene === 'opening') { if (k === 'Enter' || k === 'Escape') finishOpening(); return; }
+  if (S.scene === 'finale' && (k === 'q' || k === 'Q')) { openQuiz(); return; }
   if (S.scene === 'finale') { if (k === 'Enter' || k === 'Escape' || k === 'b' || k === 'B' || k === 'PageUp') { S.scene = 'world'; S.x = STX[P.stations.length] - 56; ['hud', 'keys'].forEach((id) => $(id).classList.remove('hidden')); } return; }
   if (!$('modal').classList.contains('hidden')) { if (k === 'Escape') closeMedia(); return; }   // video/TikTok terbuka
   if (S.ui === 'dialog') { if (k === 'Enter' || k === ' ' || k === 'e' || k === 'E') nextLine(); else if (k === 'Escape') closeUi(); return; }
@@ -495,7 +499,10 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => { if (KEYMAP[e.key]) S.keys[KEYMAP[e.key]] = false; });
 const nextStationNo = () => { const s = P.stations.find((x) => STX[x.no] - 56 > S.x + 5); return s ? s.no : P.stations.length + 1; };
 const prevStationNo = () => { const l = P.stations.filter((x) => STX[x.no] - 56 < S.x - 5); return l.length ? l[l.length - 1].no : 1; };
-cv.addEventListener('click', () => { if (S.scene === 'title') { $('title').classList.add('hidden'); startOpening(); } else if (S.scene === 'world' && !S.ui) interact(); });
+// quiz live ala Kahoot (quiz/host.html dalam iframe; pemain ikut dari HP lewat QR)
+function openQuiz() { const f = $('quiz'); if (!f.src) f.src = 'quiz/host.html'; f.classList.remove('hidden'); f.focus(); }
+addEventListener('message', (e) => { if (e.data === 'quiz-close') { $('quiz').classList.add('hidden'); window.focus(); } });
+cv.addEventListener('click', () => { if (S.scene === 'finale' && S.t - S.finaleT > 4) return openQuiz(); if (S.scene === 'title') { $('title').classList.add('hidden'); startOpening(); } else if (S.scene === 'world' && !S.ui) interact(); });
 
 /* ---------- loop ---------- */
 let last = performance.now();

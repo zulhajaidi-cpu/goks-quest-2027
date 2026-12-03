@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Quiz GOKS 2027 · Ikut main</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --night: #141026; --gold: #ffcf4a; --orange: #ff8a1f; --cream: #fff6e4; --muted: #c9bfd8; --card: #221a3d; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; background: radial-gradient(ellipse at top, #3a2560, var(--night) 60%); color: var(--cream); font-family: Nunito, system-ui, sans-serif; }
+  main { max-width: 460px; margin: 0 auto; padding: 18px 16px 30px; min-height: 100dvh; display: flex; flex-direction: column; }
+  h1 { font-family: 'Chakra Petch', sans-serif; color: var(--gold); margin: 6px 0 2px; font-size: 26px; letter-spacing: .02em; }
+  .muted { color: var(--muted); font-size: 14px; }
+  label { display: block; font-weight: 800; font-size: 13px; margin: 16px 0 6px; color: var(--gold); letter-spacing: .04em; text-transform: uppercase; }
+  input { width: 100%; font: inherit; font-size: 20px; font-weight: 800; padding: 12px 14px; border-radius: 14px; border: 2px solid #4a3a73; background: #120d24; color: #fff; outline: none; }
+  input:focus { border-color: var(--gold); }
+  #code { letter-spacing: .3em; text-align: center; font-family: 'Chakra Petch', sans-serif; }
+  .cats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .cats button { background: var(--card); border: 2px solid transparent; border-radius: 16px; padding: 6px 0 2px; color: var(--muted); font: inherit; font-size: 11px; font-weight: 700; }
+  .cats button.on { border-color: var(--gold); background: #3a2a1a; color: #fff; transform: scale(1.05); }
+  .cats svg { display: block; margin: 0 auto; width: 100%; max-width: 64px; height: auto; }
+  .go { margin-top: 20px; width: 100%; font: inherit; font-family: 'Chakra Petch', sans-serif; font-size: 22px; font-weight: 700; padding: 14px; border: 0; border-radius: 16px; background: linear-gradient(var(--gold), var(--orange)); color: #2a1404; box-shadow: 0 5px 0 #a3480b; }
+  .go:active { transform: translateY(3px); box-shadow: 0 2px 0 #a3480b; }
+  .err { color: #ff8a8a; font-weight: 700; min-height: 20px; margin-top: 10px; }
+  .me { display: flex; align-items: center; gap: 10px; background: var(--card); border-radius: 16px; padding: 8px 12px; }
+  .me b { font-size: 17px; } .me .sc { margin-left: auto; font-family: 'Chakra Petch', sans-serif; font-size: 20px; color: var(--gold); }
+  .center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; }
+  .big { font-family: 'Chakra Petch', sans-serif; font-size: 30px; font-weight: 700; }
+  .opts { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .opts button { border: 0; border-radius: 18px; color: #fff; font: inherit; font-weight: 800; font-size: 15px; padding: 14px 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 5px 0 rgba(0,0,0,.35); min-height: 130px; }
+  .opts button:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.35); }
+  .qtext { font-weight: 800; font-size: 17px; margin-top: 12px; }
+  .bar { height: 8px; background: #2b2150; border-radius: 99px; overflow: hidden; margin-top: 10px; } .bar i { display: block; height: 100%; background: var(--gold); transition: width .25s linear; }
+  .res { width: 100%; border-radius: 22px; padding: 26px 16px; } .res.ok { background: #1f7a4c; } .res.no { background: #a3283a; } .res.none { background: #3b2f5c; }
+  .pts { font-family: 'Chakra Petch', sans-serif; font-size: 40px; color: #fff; }
+  .rank { font-family: 'Chakra Petch', sans-serif; font-size: 56px; color: var(--gold); line-height: 1; }
+  .pulse { animation: pulse 1.4s ease-in-out infinite; } @keyframes pulse { 50% { transform: scale(1.06); } }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <section id="vJoin">
+    <h1>Quiz GOKS 2027</h1>
+    <div class="muted">Masukkan kode di layar, pilih kucingmu, lalu main!</div>
+    <label for="code">Kode ruang</label><input id="code" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off">
+    <label for="name">Nama panggilan</label><input id="name" maxlength="18" placeholder="contoh: Felin" autocomplete="off">
+    <label>Pilih avatar kucing</label><div class="cats" id="cats"></div>
+    <button class="go" id="join">Masuk</button>
+    <div class="err" id="err"></div>
+  </section>
+  <section id="vPlay" class="hidden" style="display:flex;flex-direction:column;flex:1">
+    <div class="me" id="me"></div>
+    <div id="stage" class="center"></div>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="common.js"></script>
+<script src="soal.js"></script>
+<script>
+let cat = Math.floor(Math.random() * CATS.length), ME = null, ROOM = null, shownKey = '', timer = null;
+const params = new URLSearchParams(location.search);
+$('#code').value = params.get('r') || '';
+$('#name').value = localStorage.getItem('quiz-name') || '';
+function renderCats() { $('#cats').innerHTML = CATS.map((c, i) => `<button type="button" data-cat="${i}" class="${i === cat ? 'on' : ''}">${catSVG(i)}${c.n}</button>`).join(''); }
+renderCats();
+$('#cats').addEventListener('click', (e) => { const b = e.target.closest('[data-cat]'); if (b) { cat = +b.dataset.cat; renderCats(); } });
+
+$('#join').addEventListener('click', async () => {
+  const code = $('#code').value.trim(), name = $('#name').value.trim();
+  if (!/^\d{4}$/.test(code)) return ($('#err').textContent = 'Kode ruang 4 angka, lihat di layar.');
+  if (!name) return ($('#err').textContent = 'Isi nama panggilan dulu.');
+  $('#join').disabled = true; $('#err').textContent = '';
+  try {
+    const r = await rpc('quiz_join', { p_code: code, p_name: name, p_cat: cat });
+    ME = { ...r, code, name, cat }; localStorage.setItem('quiz-name', name); localStorage.setItem('quiz-me-' + code, JSON.stringify(ME));
+    start();
+  } catch (e) { $('#err').textContent = e.message.includes('tidak ditemukan') ? 'Kode ruang tidak ditemukan.' : e.message; $('#join').disabled = false; }
+});
+
+// lanjut otomatis kalau HP sempat refresh
+const saved = params.get('r') && localStorage.getItem('quiz-me-' + params.get('r'));
+if (saved) { ME = JSON.parse(saved); start(); }
+
+async function start() {
+  $('#vJoin').classList.add('hidden'); $('#vPlay').classList.remove('hidden');
+  sb.channel('room-' + ME.code).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'quiz_rooms', filter: `code=eq.${ME.code}` }, (p) => onRoom(p.new)).subscribe();
+  const poll = async () => { const { data } = await sb.from('quiz_rooms').select('*').eq('code', ME.code).maybeSingle(); if (data) onRoom(data); else { localStorage.removeItem('quiz-me-' + ME.code); location.href = '?'; } };
+  poll(); setInterval(poll, 3000);   // cadangan kalau realtime putus
+}
+async function players() { const { data } = await sb.from('quiz_players').select('id,name,cat,score').eq('room', ME.code).order('score', { ascending: false }); return data || []; }
+function meBar(score) { $('#me').innerHTML = `${catSVG(ME.cat, 40)}<b>${esc(ME.name)}</b><span class="sc">${score ?? 0}</span>`; }
+
+async function onRoom(r) {
+  const key = `${r.phase}-${r.q}`; if (key === shownKey) return; shownKey = key; ROOM = r; clearInterval(timer);
+  const st = $('#stage');
+  if (r.phase === 'lobby') { meBar(0); st.innerHTML = `<div class="pulse">${catSVG(ME.cat, 140)}</div><div class="big">Kamu masuk!</div><div class="muted">Lihat layar. Quiz mulai sebentar lagi…</div>`; return; }
+  const all = await players(), mine = all.find((p) => p.id === ME.id), rank = all.findIndex((p) => p.id === ME.id) + 1;
+  meBar(mine?.score);
+  if (r.phase === 'question') {
+    const s = SOAL[r.q], secs = r.secs || 20, t0 = Date.now() - Math.min(Math.max(Date.now() - Date.parse(r.q_started_at), 0), secs * 1000);
+    const answered = (mine && (await sb.from('quiz_players').select('answered_q').eq('id', ME.id).single()).data?.answered_q === r.q);
+    if (answered) { st.innerHTML = '<div class="big">Jawaban terkirim ✓</div><div class="muted">Tunggu yang lain…</div>'; return; }
+    st.className = ''; st.style.cssText = 'flex:1;display:flex;flex-direction:column';
+    st.innerHTML = `<div class="qtext">${r.q + 1}/${r.total} · ${esc(s.q)}</div><div class="bar"><i id="tb" style="width:100%"></i></div>
+      <div class="opts">${s.a.map((a, i) => `<button data-a="${i}" style="background:${OPT[i].c}">${shape(i, 30)}<span>${esc(a)}</span></button>`).join('')}</div>`;
+    timer = setInterval(() => { const left = 1 - (Date.now() - t0) / (secs * 1000); const tb = $('#tb'); if (tb) tb.style.width = Math.max(0, left * 100) + '%'; }, 200);
+    st.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', async () => {
+      st.innerHTML = '<div class="center"><div class="big">Terkirim ✓</div><div class="muted">Tunggu yang lain…</div></div>';
+      try { await rpc('quiz_answer', { p_id: ME.id, p_token: ME.token, p_q: r.q, p_choice: +b.dataset.a }); }
+      catch (e) { st.innerHTML = `<div class="center"><div class="big">⏱</div><div class="muted">${esc(e.message === 'waktu habis' ? 'Waktu habis' : e.message)}</div></div>`; }
+    }, { once: true }));
+    return;
+  }
+  st.className = 'center'; st.style.cssText = '';
+  if (r.phase === 'reveal' || r.phase === 'board') {
+    const { data: a } = await sb.from('quiz_answers').select('choice,points').eq('player_id', ME.id).eq('q', r.q).maybeSingle();
+    const cls = !a ? 'none' : a.points > 0 ? 'ok' : 'no';
+    st.innerHTML = `<div class="res ${cls}"><div class="big">${!a ? 'Tidak menjawab' : a.points > 0 ? 'Benar! 🎉' : 'Belum tepat'}</div>
+      <div class="pts">+${a?.points || 0}</div><div>Jawaban benar: <b>${esc(SOAL[r.q].a[r.correct] ?? '')}</b></div></div>
+      <div class="muted">Peringkatmu</div><div class="rank">#${rank || '-'}</div><div class="muted">dari ${all.length} pemain</div>`;
+    return;
+  }
+  if (r.phase === 'end') {
+    st.innerHTML = `<div class="pulse">${catSVG(ME.cat, 150)}</div><div class="muted">Peringkat akhir</div><div class="rank">#${rank}</div>
+      <div class="big">${mine?.score ?? 0} poin</div><div class="muted">${rank === 1 ? 'Juara 1! 👑' : rank <= 3 ? 'Naik podium! 🏆' : 'Terima kasih sudah main!'}</div>`;
+  }
+}
+</script>
+</body>
+</html>
