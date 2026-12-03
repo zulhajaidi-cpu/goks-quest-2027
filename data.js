@@ -200,18 +200,19 @@ window.PLAN = {
         { t: 'kpi', items: [['Format', 'Short-form'], ['Frekuensi', '2× seminggu'], ['Status', 'Uji coba'], ['Evaluasi', 'Engagement & karakter']] },
         { t: 'buttons', items: [{ text: '▶ Contoh gaya konten (TikTok)', embed: 'https://www.tiktok.com/player/v1/7565759405082397960?autoplay=1', url: 'https://www.tiktok.com/@daffaariqqqq/video/7565759405082397960' }, { text: 'Buka deck Bokem', url: 'https://drive.google.com/file/d/1luzaLPQd9ZVVgZ32GBRgdcD6dLq9AKyr/view?usp=sharing' }] },
       ] },
-    { no: 12, zone: 3, title: 'KOL 2.0 & mesin UGC', kicker: 'Kolaborasi yang terasa natural',
+    { no: 12, zone: 3, title: 'Usulan KOL & mesin UGC', kicker: 'KOL dipegang Branding · tim konten mengusulkan',
       blocks: [
-        { t: 'table', head: ['Kanal', 'Aturan 2027'], rows: [
+        { t: 'callout', html: 'Program KOL (kandidat, kontrak, jadwal collab) milik <b>divisi Branding</b>. Tim konten tidak mengeksekusi, cukup mengirim <b>usulan</b> dari data Radar Tren & Performa.' },
+        { t: 'table', head: ['Kanal', 'Usulan tim konten ke Branding'], rows: [
           ['Collab ke @godaindonesia', 'Maksimal 1 konten KOL per minggu, dipilih yang performanya terbaik'],
           ['Akun KOL', 'Tayang sebagai UGC dengan tag GODA + kode affiliate'],
-          ['Reels GODA', 'Rumah untuk konten tim (6 pilar); Promo kualitas ala TVC untuk citra premium'],
+          ['Reels GODA', 'Tetap rumah konten tim (6 pilar); Promo kualitas ala TVC untuk citra premium'],
         ] },
         { t: 'cols', cols: [
           { h: 'Komunitas & ambassador', tone: 'good', items: ['GODA Riders Club: pemilik, ojol, keluarga muda', 'Ride bulanan & konten bersama', 'Kompetitor (Alva) sudah punya owners club 500+ anggota'] },
           { h: 'Konten dari dalam', tone: 'warm', items: ['Dealer & karyawan jadi kreator (EGC)', 'Brief mingguan + template siap rekam', 'Di brand lain, EGC menyumbang ±30% impresi video'] },
         ] },
-        { t: 'p', html: 'PIC pemilih konten KOL mingguan {{isi}} · Kontrak KOL diperbarui: collab bukan lagi kewajiban default {{cek}}' },
+        { t: 'p', html: 'Cara & jadwal kirim usulan KOL ke Branding {{isi}} · Usulan kontrak: collab bukan lagi kewajiban default (keputusan di Branding) {{cek}}' },
       ] },
 
     // ===== Z4 Pasar Digital =====
